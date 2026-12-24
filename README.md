@@ -1,2 +1,2 @@
-# chitthi
-Built For Sarvam Year End Hackathon
+# Chitthi
+Built for Sarvam AI hackathon
