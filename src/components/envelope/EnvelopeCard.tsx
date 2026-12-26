@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Lock, MailOpen, X, Clock } from "lucide-react";
+import { Lock, MailOpen, X, Clock, Volume2, Square, Loader2 } from "lucide-react";
 import type { InboxLetter } from "@/core/types";
 import { STICKER_OPTIONS } from "@/core/constants/letters";
 
@@ -33,6 +33,62 @@ export default function EnvelopeCard({
   const [showReader, setShowReader] = useState(false);
   const [previewBody, setPreviewBody] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [audioLoading, setAudioLoading] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [audioEl, setAudioEl] = useState<HTMLAudioElement | null>(null);
+  const [audioError, setAudioError] = useState<string | null>(null);
+
+  async function handleListen() {
+    if (isPlaying && audioEl) {
+      audioEl.pause();
+      audioEl.currentTime = 0;
+      setIsPlaying(false);
+      return;
+    }
+
+    setAudioLoading(true);
+    setAudioError(null);
+    try {
+      const res = await fetch("/api/voice/speak", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: readerBody,
+          targetLanguageCode: letter.originalLang || "en-IN",
+          pace: 0.95,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAudioError(data.error ?? "Could not play voice.");
+        return;
+      }
+
+      const audio = new Audio(`data:audio/wav;base64,${data.audioBase64}`);
+      audio.onended = () => setIsPlaying(false);
+      audio.onerror = () => {
+        setIsPlaying(false);
+        setAudioError("Audio playback failed.");
+      };
+      setAudioEl(audio);
+      setIsPlaying(true);
+      await audio.play();
+    } catch {
+      setAudioError("Network error while generating voice.");
+    } finally {
+      setAudioLoading(false);
+    }
+  }
+
+  function closeReader() {
+    if (audioEl) {
+      audioEl.pause();
+      audioEl.currentTime = 0;
+    }
+    setIsPlaying(false);
+    setAudioError(null);
+    setShowReader(false);
+  }
 
   const sticker = STICKER_MAP.get(letter.sticker) ?? {
     label: "With Love",
@@ -279,7 +335,7 @@ export default function EnvelopeCard({
         <div className="fixed inset-0 z-50 bg-ink/35 backdrop-blur-[2px] flex items-center justify-center p-4 sm:p-6">
           <div className="relative w-full max-w-xl max-h-[85vh] overflow-y-auto rounded-3xl border border-line bg-card shadow-2xl p-7 sm:p-10">
             <button
-              onClick={() => setShowReader(false)}
+              onClick={closeReader}
               aria-label="Close letter"
               className="absolute right-5 top-5 rounded-full p-2 text-muted hover:text-ink hover:bg-paper transition-colors"
             >
@@ -308,9 +364,37 @@ export default function EnvelopeCard({
               </p>
             </div>
 
-            <div className="mt-6 pt-4 border-t border-line flex items-center justify-between text-xs text-muted">
-              <span>Language: {letter.originalLang}</span>
-              <span>Read-aloud voice arrives on Day 3 ✨</span>
+            <div className="mt-6 pt-4 border-t border-line flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs text-muted">
+                <span>Language: {letter.originalLang}</span>
+                {audioError && (
+                  <p className="text-seal mt-1">{audioError}</p>
+                )}
+              </div>
+
+              <button
+                type="button"
+                disabled={audioLoading}
+                onClick={handleListen}
+                className="inline-flex items-center gap-2 rounded-full bg-[#246365] px-5 py-2.5 text-xs font-medium text-white shadow-xs hover:bg-[#1a4b4d] disabled:opacity-60 transition-colors"
+              >
+                {audioLoading ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Preparing voice...
+                  </>
+                ) : isPlaying ? (
+                  <>
+                    <Square className="h-3 w-3 fill-current" />
+                    Stop reading
+                  </>
+                ) : (
+                  <>
+                    <Volume2 className="h-3.5 w-3.5" />
+                    Listen aloud (Bulbul)
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>
