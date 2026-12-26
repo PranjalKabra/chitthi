@@ -1,26 +1,36 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg-paper: #FAF7F2;        /* calm warm paper canvas */
+  --bg-card: #FFFDF9;         /* crisp ivory envelope/card */
+  --border-soft: #EAE3D8;     /* whisper-soft divider */
+  --ink-primary: #2C2825;     /* deep warm charcoal text */
+  --ink-muted: #78716C;       /* calm secondary text */
+  --accent-seal: #B85D43;     /* muted terracotta wax seal */
+  --accent-seal-hover: #9E4B34;
+  --mode-free: #6B8F71;       /* sage green */
+  --mode-focus: #6E7F91;      /* dusty slate (study/work) */
+  --mode-warm: #C99A4E;       /* soft saffron (hostel/aarti) */
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-paper: var(--bg-paper);
+  --color-card: var(--bg-card);
+  --color-line: var(--border-soft);
+  --color-ink: var(--ink-primary);
+  --color-muted: var(--ink-muted);
+  --color-seal: var(--accent-seal);
+  --color-seal-hover: var(--accent-seal-hover);
+  --color-free: var(--mode-free);
+  --color-focus: var(--mode-focus);
+  --color-warm: var(--mode-warm);
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-serif: var(--font-lora), Georgia, serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-paper);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
