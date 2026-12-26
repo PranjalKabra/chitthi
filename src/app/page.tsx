@@ -10,7 +10,7 @@ export default function HomePage() {
           Chitthi
         </span>
         <Link
-          href="/enter"
+          href="/box"
           className="text-sm font-medium text-muted hover:text-ink transition-colors"
         >
           Open family box →

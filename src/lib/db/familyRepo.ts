@@ -144,3 +144,14 @@ export async function updateMemberPresence(input: {
   if (error) throw error;
   return toMember(data);
 }
+
+export async function findFamilyById(familyId: string): Promise<Family | null> {
+  const db = getSupabaseAdmin();
+  const { data, error } = await db
+    .from("families")
+    .select("*")
+    .eq("id", familyId)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? toFamily(data) : null;
+}
