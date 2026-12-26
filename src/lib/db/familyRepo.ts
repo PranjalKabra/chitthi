@@ -155,3 +155,20 @@ export async function findFamilyById(familyId: string): Promise<Family | null> {
   if (error) throw error;
   return data ? toFamily(data) : null;
 }
+
+export async function findMemberById(
+  familyId: string,
+  memberId: string
+): Promise<Member | null> {
+  const db = getSupabaseAdmin();
+  const { data, error } = await db
+    .from("members")
+    .select(
+      "id, family_id, name, role, city, preferred_lang, presence_mode, presence_since, presence_until, voice_clone_consent, created_at"
+    )
+    .eq("family_id", familyId)
+    .eq("id", memberId)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? toMember(data) : null;
+}
