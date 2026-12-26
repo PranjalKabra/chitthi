@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
-import { Lora, Plus_Jakarta_Sans } from "next/font/google";
+import { Kalam, Lora, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
+
+const kalam = Kalam({
+  subsets: ["latin", "devanagari"],
+  variable: "--font-kalam",
+  weight: ["300", "400", "700"],
+});
 
 const lora = Lora({
   subsets: ["latin"],
@@ -26,7 +32,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${lora.variable} ${jakarta.variable}`}>
+    <html lang="en" className={`${lora.variable} ${jakarta.variable} ${kalam.variable}`}>
       <body className="min-h-screen bg-paper text-ink">{children}</body>
     </html>
   );

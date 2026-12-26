@@ -191,14 +191,6 @@ export default function PresenceBoard({
         </div>
       </section>
 
-      {/* Placeholder for Day 2 Envelopes */}
-      <section className="rounded-3xl border border-dashed border-line bg-card/60 p-8 text-center">
-        <p className="font-serif text-lg text-ink">Your letterbox is ready</p>
-        <p className="text-sm text-muted mt-1">
-          Day 2: Sealed envelopes, wax seals, stickers & 9 PM evening post arrive here.
-        </p>
-      </section>
-
       {/* QR Invite Modal */}
       {showQr && (
         <div className="fixed inset-0 z-50 bg-ink/30 backdrop-blur-[2px] flex items-center justify-center p-6">
