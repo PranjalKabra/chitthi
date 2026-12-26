@@ -29,3 +29,29 @@ export interface CallWindowMatch {
   memberB: Member;
   overlapMinutes: number;
 }
+
+export interface Letter {
+  id: string;
+  familyId: string;
+  senderId: string;
+  subject: string | null;
+  body: string;
+  originalLang: string;
+  sticker: string;
+  audioPath: string | null;
+  deliveryType: DeliveryType;
+  deliverAt: string;
+  milestoneLabel: string | null;
+  createdAt: string;
+}
+
+export interface InboxLetter extends Letter {
+  senderName: string;
+  senderCity: string | null;
+  openedAt: string | null; // null = wax seal intact!
+  isDelivered: boolean;    // false = still in transit / time-locked
+}
+
+export interface SentLetter extends Letter {
+  recipients: { id: string; name: string; openedAt: string | null }[];
+}

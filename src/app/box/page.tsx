@@ -3,14 +3,18 @@ import { getSession } from "@/lib/auth/session";
 import { findFamilyById, listFamilyMembers } from "@/lib/db/familyRepo";
 import { findGoodCallWindows } from "@/core/rules/callWindow";
 import PresenceBoard from "@/components/PresenceBoard";
+import { listInboxForMember, listSentByMember } from "@/lib/db/letterRepo";
+import Letterbox from "@/components/LetterBox";
 
 export default async function BoxPage() {
   const session = await getSession();
   if (!session) redirect("/enter?tab=join");
 
-  const [family, members] = await Promise.all([
+  const [family, members, inbox, sent] = await Promise.all([
     findFamilyById(session.familyId),
     listFamilyMembers(session.familyId),
+    listInboxForMember(session.familyId, session.memberId),
+    listSentByMember(session.familyId, session.memberId),
   ]);
 
   if (!family) redirect("/enter?tab=create");
@@ -31,6 +35,7 @@ export default async function BoxPage() {
         initialCallWindows={callWindows}
         inviteUrl={inviteUrl}
       />
+      <Letterbox initialInbox={inbox} initialSent={sent} />
     </main>
   );
 }

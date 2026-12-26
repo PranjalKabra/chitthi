@@ -1,0 +1,380 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { ArrowLeft, Send, Clock, Lock, Check } from "lucide-react";
+import type { DeliveryType, Member } from "@/core/types";
+import {
+  STICKER_OPTIONS,
+  SUPPORTED_LANGUAGES,
+  type StickerId,
+} from "@/core/constants/letters";
+
+type RecipientMode = "all" | "selected";
+
+export default function LetterComposer({
+  me,
+  familyMembers,
+}: {
+  me: Member;
+  familyMembers: Member[];
+}) {
+  const router = useRouter();
+  const others = familyMembers.filter((m) => m.id !== me.id);
+
+  // If you're the only member so far (testing solo), allow sending to yourself too!
+  const selectable = others.length > 0 ? others : [me];
+
+  const [subject, setSubject] = useState("");
+  const [body, setBody] = useState("");
+  const [originalLang, setOriginalLang] = useState(me.preferredLang || "en-IN");
+  const [fontStyle, setFontStyle] = useState<"hand" | "classic">("hand");
+  const [sticker, setSticker] = useState<StickerId>("flower");
+
+  // Dynamic recipient selector: All / Checklist / Specific person
+  const [recipientMode, setRecipientMode] = useState<RecipientMode>("all");
+  const [selectedIds, setSelectedIds] = useState<string[]>(
+    selectable.map((m) => m.id)
+  );
+
+  // Delivery delay toggle
+  const [deliveryType, setDeliveryType] = useState<DeliveryType>("instant");
+  const [milestoneDate, setMilestoneDate] = useState("");
+  const [milestoneLabel, setMilestoneLabel] = useState("");
+
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function toggleRecipient(id: string) {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  }
+
+  function handleSelectMode(mode: RecipientMode) {
+    setRecipientMode(mode);
+    if (mode === "all") {
+      setSelectedIds(selectable.map((m) => m.id));
+    } else if (selectedIds.length === 0 && selectable[0]) {
+      setSelectedIds([selectable[0].id]);
+    }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const recipientIds =
+      recipientMode === "all" ? selectable.map((m) => m.id) : selectedIds;
+
+    if (recipientIds.length === 0) {
+      setError("Pick at least one family member to receive this letter.");
+      return;
+    }
+
+    setSending(true);
+    try {
+      const res = await fetch("/api/letters", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          subject: subject.trim() || undefined,
+          body,
+          originalLang,
+          sticker,
+          recipientIds,
+          deliveryType,
+          milestoneDate: deliveryType === "milestone" ? milestoneDate : null,
+          milestoneLabel: deliveryType === "milestone" ? milestoneLabel : null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Could not seal and send letter.");
+        return;
+      }
+      router.push("/box");
+      router.refresh();
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const activeSticker =
+    STICKER_OPTIONS.find((s) => s.id === sticker) ?? STICKER_OPTIONS[0];
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="max-w-3xl mx-auto px-6 py-10 space-y-6"
+    >
+      {/* Top nav */}
+      <header className="flex items-center justify-between">
+        <Link
+          href="/box"
+          className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back to family box
+        </Link>
+        <span className="text-xs uppercase tracking-widest text-muted">
+          Write a Chitthi
+        </span>
+      </header>
+
+      {/* 1. Recipients (All / Checklist / Specific person) */}
+      <section className="rounded-3xl border border-line bg-card p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-serif text-lg text-ink">Who is this for?</h2>
+          <div className="inline-flex rounded-full border border-line bg-paper p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => handleSelectMode("all")}
+              className={`rounded-full px-3.5 py-1.5 font-medium transition-colors ${
+                recipientMode === "all" ? "bg-card text-ink shadow-xs" : "text-muted"
+              }`}
+            >
+              Everyone ({selectable.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSelectMode("selected")}
+              className={`rounded-full px-3.5 py-1.5 font-medium transition-colors ${
+                recipientMode === "selected" ? "bg-card text-ink shadow-xs" : "text-muted"
+              }`}
+            >
+              Choose people
+            </button>
+          </div>
+        </div>
+
+        {others.length === 0 && (
+          <p className="text-xs text-warm bg-warm/10 border border-warm/20 rounded-xl px-3 py-2">
+            You’re the only member so far — sending to yourself so you can test the sealed envelope! Invite family via QR anytime.
+          </p>
+        )}
+
+        {recipientMode === "selected" && (
+          <div className="flex flex-wrap gap-2">
+            {selectable.map((m) => {
+              const checked = selectedIds.includes(m.id);
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => toggleRecipient(m.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm border transition-colors ${
+                    checked
+                      ? "border-seal bg-seal/10 text-seal font-medium"
+                      : "border-line bg-paper text-ink hover:border-ink/30"
+                  }`}
+                >
+                  {checked && <Check className="h-3.5 w-3.5" />}
+                  {m.name}
+                  {m.city ? (
+                    <span className="text-xs opacity-70">· {m.city}</span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* 2. Lined Handwritten Notepad */}
+      <section className="rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_8px_30px_rgba(44,40,37,0.04)] space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-line">
+          <input
+            type="text"
+            placeholder="Title or greeting (e.g. Miss you, Maa)"
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+            maxLength={80}
+            className="flex-1 min-w-[200px] bg-transparent font-serif text-xl text-ink placeholder:text-muted/60 focus:outline-none"
+          />
+
+          <div className="flex items-center gap-2">
+            <select
+              value={originalLang}
+              onChange={(e) => setOriginalLang(e.target.value)}
+              className="rounded-full border border-line bg-paper px-3 py-1.5 text-xs text-ink focus:outline-none focus:border-seal"
+            >
+              {SUPPORTED_LANGUAGES.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={() =>
+                setFontStyle((f) => (f === "hand" ? "classic" : "hand"))
+              }
+              className="rounded-full border border-line bg-paper px-3 py-1.5 text-xs text-muted hover:text-ink transition-colors"
+            >
+              {fontStyle === "hand" ? "✍️ Handwritten" : "Classic serif"}
+            </button>
+          </div>
+        </div>
+
+        <textarea
+          required
+          rows={9}
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          placeholder="Take your time. Write like it’s a real postcard from hostel..."
+          className={`notepad-paper w-full resize-y rounded-2xl border border-line/60 px-5 py-3 text-ink placeholder:text-muted/50 focus:outline-none focus:border-seal/50 ${
+            fontStyle === "hand"
+              ? "font-[family-name:var(--font-hand)] text-[22px]"
+              : "font-serif text-[17px]"
+          }`}
+        />
+
+        <div className="flex items-center justify-between text-xs text-muted">
+          <span>Voice-to-Letter mic joins this notepad on Day 3 🎙️</span>
+          <span>{body.length} / 5000</span>
+        </div>
+      </section>
+
+      {/* 3. Envelope Sticker Picker */}
+      <section className="rounded-3xl border border-line bg-card p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="font-serif text-lg text-ink">Pick an envelope sticker</h2>
+          <span className="text-xs text-muted">
+            Selected: {activeSticker.emoji} {activeSticker.label}
+          </span>
+        </div>
+        <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
+          {STICKER_OPTIONS.map((s) => {
+            const active = sticker === s.id;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setSticker(s.id)}
+                title={s.label}
+                className={`flex flex-col items-center justify-center gap-1 rounded-2xl border py-3 px-1 transition-all ${
+                  active
+                    ? "border-seal bg-seal/10 scale-105"
+                    : "border-line bg-paper hover:border-ink/30"
+                }`}
+              >
+                <span className="text-xl">{s.emoji}</span>
+                <span className="text-[10px] text-muted truncate max-w-full">
+                  {s.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 4. Delivery Delay Toggle */}
+      <section className="rounded-3xl border border-line bg-card p-6 space-y-4">
+        <h2 className="font-serif text-lg text-ink">When should it arrive?</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <button
+            type="button"
+            onClick={() => setDeliveryType("instant")}
+            className={`rounded-2xl border p-4 text-left transition-colors ${
+              deliveryType === "instant"
+                ? "border-seal bg-seal/8"
+                : "border-line bg-paper hover:border-ink/30"
+            }`}
+          >
+            <Send className="h-4 w-4 text-seal mb-2" />
+            <p className="text-sm font-medium text-ink">Send right now</p>
+            <p className="text-xs text-muted mt-0.5">Drops straight into inbox</p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setDeliveryType("evening_post")}
+            className={`rounded-2xl border p-4 text-left transition-colors ${
+              deliveryType === "evening_post"
+                ? "border-seal bg-seal/8"
+                : "border-line bg-paper hover:border-ink/30"
+            }`}
+          >
+            <Clock className="h-4 w-4 text-warm mb-2" />
+            <p className="text-sm font-medium text-ink">Evening Post (9 PM)</p>
+            <p className="text-xs text-muted mt-0.5">Arrives tonight at 9 PM IST</p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setDeliveryType("milestone")}
+            className={`rounded-2xl border p-4 text-left transition-colors ${
+              deliveryType === "milestone"
+                ? "border-seal bg-seal/8"
+                : "border-line bg-paper hover:border-ink/30"
+            }`}
+          >
+            <Lock className="h-4 w-4 text-focus mb-2" />
+            <p className="text-sm font-medium text-ink">Time-locked</p>
+            <p className="text-xs text-muted mt-0.5">Birthday, exams, anniversary</p>
+          </button>
+        </div>
+
+        {deliveryType === "milestone" && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+            <div>
+              <label className="block text-xs font-medium text-muted mb-1.5">
+                Unlock date (9:00 AM IST)
+              </label>
+              <input
+                required
+                type="date"
+                value={milestoneDate}
+                onChange={(e) => setMilestoneDate(e.target.value)}
+                className="w-full rounded-xl border border-line bg-paper px-4 py-2.5 text-sm text-ink focus:outline-none focus:border-seal"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-muted mb-1.5">
+                Occasion label
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Happy Birthday, Maa"
+                value={milestoneLabel}
+                onChange={(e) => setMilestoneLabel(e.target.value)}
+                className="w-full rounded-xl border border-line bg-paper px-4 py-2.5 text-sm text-ink focus:outline-none focus:border-seal"
+              />
+            </div>
+          </div>
+        )}
+      </section>
+
+      {error && (
+        <p className="rounded-2xl bg-seal/10 px-4 py-3 text-sm text-seal">
+          {error}
+        </p>
+      )}
+
+      {/* Submit Wax Seal button */}
+      <div className="flex items-center justify-end gap-3 pb-10">
+        <span className="text-xs text-muted">
+          From {me.name} {activeSticker.emoji}
+        </span>
+        <button
+          type="submit"
+          disabled={sending}
+          className="inline-flex items-center gap-2 rounded-full bg-seal px-8 py-3.5 text-sm font-medium text-white shadow-sm hover:bg-seal-hover disabled:opacity-60 transition-colors"
+        >
+          <Send className="h-4 w-4" />
+          {sending
+            ? "Sealing..."
+            : deliveryType === "instant"
+            ? "Seal & send letter"
+            : deliveryType === "evening_post"
+            ? "Seal for 9 PM post"
+            : "Lock & schedule"}
+        </button>
+      </div>
+    </form>
+  );
+}

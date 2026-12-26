@@ -8,9 +8,9 @@
   --ink-muted: #78716C;       /* calm secondary text */
   --accent-seal: #B85D43;     /* muted terracotta wax seal */
   --accent-seal-hover: #9E4B34;
-  --mode-free: #6B8F71;       /* sage green */
-  --mode-focus: #6E7F91;      /* dusty slate (study/work) */
-  --mode-warm: #C99A4E;       /* soft saffron (hostel/aarti) */
+  --mode-free: #2bf84d;       /* sage green */
+  --mode-focus: #f22c16;      /* red (study/work) */
+  --mode-warm: #f59b0c;       /* soft saffron (hostel/aarti) */
 }
 
 @theme inline {
@@ -26,6 +26,7 @@
   --color-warm: var(--mode-warm);
   --font-sans: var(--font-jakarta), system-ui, sans-serif;
   --font-serif: var(--font-lora), Georgia, serif;
+  --font-hand: var(--font-kalam), "Kalam", cursive;
 }
 
 body {
@@ -33,4 +34,18 @@ body {
   color: var(--ink-primary);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Calm ruled stationery notepad paper */
+.notepad-paper {
+  background-color: var(--bg-card);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 33px,
+    rgba(214, 204, 189, 0.55) 33px,
+    rgba(214, 204, 189, 0.55) 34px
+  );
+  background-position: 0 14px;
+  line-height: 34px;
 }
