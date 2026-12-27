@@ -251,7 +251,7 @@ export default function LetterComposer({
           rows={9}
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          placeholder="Take your time. Write like it’s a real postcard from hostel..."
+          placeholder="Take your time. Pour your heart out to people away from you..."
           className={`notepad-paper w-full resize-y rounded-2xl border border-line/60 px-5 py-3 text-ink placeholder:text-muted/50 focus:outline-none focus:border-seal/50 ${
             fontStyle === "hand"
               ? "font-[family-name:var(--font-hand)] text-[22px]"
