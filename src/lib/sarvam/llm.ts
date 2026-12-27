@@ -25,12 +25,12 @@ export async function polishLetterDraft(input: {
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      model: "sarvam-105b",
+      model: "sarvam-105b-conversations",
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: input.draft.trim().slice(0, 3000) },
       ],
-      reasoning_effort: null, // to disable chain of thought
+    //   reasoning_effect: null, // to disable chain of thought
       temperature: 0.5,
       max_tokens: 1500,
       stream: false,
@@ -45,7 +45,7 @@ export async function polishLetterDraft(input: {
   }
 
   const polished = String(data?.choices?.[0]?.message?.content ?? "").trim();
-//   console.log("105B raw:", JSON.stringify(data.choices?.[0]));
+  console.log("105B raw:", JSON.stringify(data.choices?.[0]));
   if (!polished) throw new Error("Sarvam 105B returned empty text.");
 
   return { polished };
