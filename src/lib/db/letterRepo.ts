@@ -187,7 +187,6 @@ export async function markLetterOpened(input: {
   familyId: string;
   letterId: string;
   recipientId: string;
-  allowEarlyPreview?: boolean;
 }): Promise<{ openedAt: string; body: string }> {
   const db = getSupabaseAdmin();
 
@@ -200,16 +199,8 @@ export async function markLetterOpened(input: {
   if (letterErr) throw letterErr;
   if (!letterRow) throw new Error("Letter not found");
 
-  if (!input.allowEarlyPreview && !isLetterDelivered(letterRow.deliver_at)) {
+  if (!isLetterDelivered(letterRow.deliver_at)) {
     throw new Error("This envelope is still sealed until delivery time.");
-  }
-
-  // Beta-testing / demo preview: let sender/judge peek WITHOUT permanently breaking the seal
-  if (input.allowEarlyPreview && !isLetterDelivered(letterRow.deliver_at)) {
-    return {
-      openedAt: "",
-      body: letterRow.body as string,
-    };
   }
 
   const nowIso = new Date().toISOString();

@@ -19,23 +19,26 @@ export function getNextEveningPostIso(nowMs: number = Date.now()): string {
 
   return new Date(targetIstMs - IST_OFFSET_MS).toISOString();
 }
+export function istLocalInputToIso(localDateTime: string): string {
+  // Handle both "YYYY-MM-DDTHH:mm" and legacy "YYYY-MM-DD"
+  const normalized = localDateTime.includes("T")
+    ? `${localDateTime}:00+05:30`
+    : `${localDateTime}T09:00:00+05:30`;
+  return new Date(normalized).toISOString();
+}
 
 export function resolveDeliverAt(input: {
   deliveryType: DeliveryType;
-  milestoneDate?: string | null; // "YYYY-MM-DD"
+  scheduledAt?: string | null;   // "YYYY-MM-DDTHH:mm"
   nowMs?: number;
 }): string {
   const nowMs = input.nowMs ?? Date.now();
 
-  if (input.deliveryType === "evening_post") {
+  if (input.deliveryType === "evening_post" || input.deliveryType === "milestone") {
+    if (input.scheduledAt) {
+      return istLocalInputToIso(input.scheduledAt);
+    }
     return getNextEveningPostIso(nowMs);
-  }
-
-  if (input.deliveryType === "milestone" && input.milestoneDate) {
-    // Unlock at 9:00 AM IST on the chosen milestone date
-    const [y, m, d] = input.milestoneDate.split("-").map(Number);
-    const istMorningMs = Date.UTC(y, m - 1, d, 9, 0, 0, 0);
-    return new Date(istMorningMs - IST_OFFSET_MS).toISOString();
   }
 
   return new Date(nowMs).toISOString();

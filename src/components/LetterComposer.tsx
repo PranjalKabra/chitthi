@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Send, Clock, Lock, Check } from "lucide-react";
+import { ArrowLeft, Send, Clock, Lock, Check, Sparkles } from "lucide-react";
 import type { DeliveryType, Member } from "@/core/types";
 import {
   STICKER_OPTIONS,
@@ -40,8 +40,12 @@ export default function LetterComposer({
 
   // Delivery delay toggle
   const [deliveryType, setDeliveryType] = useState<DeliveryType>("instant");
-  const [milestoneDate, setMilestoneDate] = useState("");
+  const [scheduledAt, setScheduledAt] = useState("");
   const [milestoneLabel, setMilestoneLabel] = useState("");
+
+  // Current IST time formatted as "YYYY-MM-DDTHH:mm" for `min` attribute
+  const istNow = new Date(Date.now() + 5.5 * 60 * 60 * 1000 + 60_000);
+  const minIstDateTime = istNow.toISOString().slice(0, 16);
 
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -84,7 +88,7 @@ export default function LetterComposer({
           sticker,
           recipientIds,
           deliveryType,
-          milestoneDate: deliveryType === "milestone" ? milestoneDate : null,
+          scheduledAt: deliveryType === "instant" ? null : scheduledAt,
           milestoneLabel: deliveryType === "milestone" ? milestoneLabel : null,
         }),
       });
@@ -93,6 +97,16 @@ export default function LetterComposer({
         setError(data.error ?? "Could not seal and send letter.");
         return;
       }
+      // Reset composer state cleanly so next visit to /box/compose starts blank
+      // (Next.js Router Cache can preserve mounted Client Component state otherwise!)
+      setSubject("");
+      setBody("");
+      setSticker("flower");
+      setRecipientMode("all");
+      setSelectedIds(selectable.map((m) => m.id));
+      setDeliveryType("instant");
+      setScheduledAt("");
+      setMilestoneLabel("");
       router.push("/box");
       router.refresh();
     } catch {
@@ -184,7 +198,19 @@ export default function LetterComposer({
       </section>
 
       {/* 2. Lined Handwritten Notepad */}
-      <section className="rounded-3xl border border-line bg-card p-6 sm:p-8 shadow-[0_8px_30px_rgba(44,40,37,0.04)] space-y-5">
+      <section
+        className={`rounded-3xl p-6 sm:p-8 space-y-5 transition-all ${
+          deliveryType === "milestone"
+            ? "border-2 border-[#C59B38] bg-gradient-to-b from-[#FFFDF5] via-[#FBF3DC] to-[#F6E6BA] shadow-[0_14px_36px_rgba(140,101,24,0.16)] ring-2 ring-inset ring-[#FFFDF7]/80"
+            : "border border-line bg-card shadow-[0_8px_30px_rgba(44,40,37,0.04)]"
+        }`}
+      >
+        {deliveryType === "milestone" && milestoneLabel.trim() && (
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#FFE39A]/70 bg-gradient-to-r from-[#8E6212] via-[#B88424] to-[#8E6212] px-3.5 py-1 text-[11px] font-semibold uppercase tracking-widest text-[#FFF8E1] shadow-xs">
+            <Sparkles className="h-3 w-3" />
+            {milestoneLabel.trim()}
+          </div>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-line">
           <input
             type="text"
@@ -300,51 +326,54 @@ export default function LetterComposer({
             }`}
           >
             <Clock className="h-4 w-4 text-warm mb-2" />
-            <p className="text-sm font-medium text-ink">Evening Post (9 PM)</p>
-            <p className="text-xs text-muted mt-0.5">Arrives tonight at 9 PM IST</p>
+            <p className="text-sm font-medium text-ink">Schedule date &amp; time</p>
+            <p className="text-xs text-muted mt-0.5">Pick exact day &amp; time (IST)</p>
           </button>
 
           <button
             type="button"
             onClick={() => setDeliveryType("milestone")}
-            className={`rounded-2xl border p-4 text-left transition-colors ${
+            className={`rounded-2xl border p-4 text-left transition-all ${
               deliveryType === "milestone"
-                ? "border-seal bg-seal/8"
+                ? "border-2 border-[#C59B38] bg-gradient-to-br from-[#FFF9E8] to-[#F3DD9F] shadow-xs"
                 : "border-line bg-paper hover:border-ink/30"
             }`}
           >
-            <Lock className="h-4 w-4 text-focus mb-2" />
-            <p className="text-sm font-medium text-ink">Time-locked</p>
-            <p className="text-xs text-muted mt-0.5">Birthday, exams, anniversary</p>
+            <Sparkles className="h-4 w-4 text-[#A67316] mb-2" />
+            <p className="text-sm font-medium text-ink">Milestone keepsake</p>
+            <p className="text-xs text-muted mt-0.5">Gold wax seal · birthdays &amp; exams</p>
           </button>
         </div>
 
-        {deliveryType === "milestone" && (
+        {(deliveryType === "evening_post" || deliveryType === "milestone") && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
             <div>
               <label className="block text-xs font-medium text-muted mb-1.5">
-                Unlock date (9:00 AM IST)
+                Delivery date &amp; time (IST)
               </label>
               <input
                 required
-                type="date"
-                value={milestoneDate}
-                onChange={(e) => setMilestoneDate(e.target.value)}
+                type="datetime-local"
+                min={minIstDateTime}
+                value={scheduledAt}
+                onChange={(e) => setScheduledAt(e.target.value)}
                 className="w-full rounded-xl border border-line bg-paper px-4 py-2.5 text-sm text-ink focus:outline-none focus:border-seal"
               />
             </div>
-            <div>
-              <label className="block text-xs font-medium text-muted mb-1.5">
-                Occasion label
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. Happy Birthday, Maa"
-                value={milestoneLabel}
-                onChange={(e) => setMilestoneLabel(e.target.value)}
-                className="w-full rounded-xl border border-line bg-paper px-4 py-2.5 text-sm text-ink focus:outline-none focus:border-seal"
-              />
-            </div>
+            {deliveryType === "milestone" && (
+              <div>
+                <label className="block text-xs font-medium text-muted mb-1.5">
+                  Occasion label
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Happy Birthday, Maa"
+                  value={milestoneLabel}
+                  onChange={(e) => setMilestoneLabel(e.target.value)}
+                  className="w-full rounded-xl border border-line bg-paper px-4 py-2.5 text-sm text-ink focus:outline-none focus:border-seal"
+                />
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -363,16 +392,24 @@ export default function LetterComposer({
         <button
           type="submit"
           disabled={sending}
-          className="inline-flex items-center gap-2 rounded-full bg-seal px-8 py-3.5 text-sm font-medium text-white shadow-sm hover:bg-seal-hover disabled:opacity-60 transition-colors"
+          className={`inline-flex items-center gap-2 rounded-full px-8 py-3.5 text-sm font-medium text-white shadow-sm disabled:opacity-60 transition-colors ${
+            deliveryType === "milestone"
+              ? "bg-gradient-to-r from-[#8E6212] via-[#B88424] to-[#8E6212] hover:brightness-95"
+              : "bg-seal hover:bg-seal-hover"
+          }`}
         >
-          <Send className="h-4 w-4" />
+          {deliveryType === "milestone" ? (
+            <Lock className="h-4 w-4" />
+          ) : (
+            <Send className="h-4 w-4" />
+          )}
           {sending
             ? "Sealing..."
             : deliveryType === "instant"
             ? "Seal & send letter"
             : deliveryType === "evening_post"
-            ? "Seal for 9 PM post"
-            : "Lock & schedule"}
+            ? "Schedule Later"
+            : "Seal milestone letter"}
         </button>
       </div>
     </form>

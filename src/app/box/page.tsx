@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
 import { findFamilyById, listFamilyMembers } from "@/lib/db/familyRepo";
@@ -6,7 +8,10 @@ import PresenceBoard from "@/components/PresenceBoard";
 import { listInboxForMember, listSentByMember } from "@/lib/db/letterRepo";
 import Letterbox from "@/components/LetterBox";
 
-export default async function BoxPage() {
+async function BoxContent() {
+  // Next.js 16 Cache Components: opt into request-time rendering before Date.now() / cookies()
+  await connection();
+
   const session = await getSession();
   if (!session) redirect("/enter?tab=join");
 
@@ -27,7 +32,7 @@ export default async function BoxPage() {
   const inviteUrl = `${appUrl}/enter?tab=join&invite=${family.inviteToken}`;
 
   return (
-    <main className="min-h-screen bg-paper">
+    <>
       <PresenceBoard
         family={family}
         initialMe={me}
@@ -36,6 +41,22 @@ export default async function BoxPage() {
         inviteUrl={inviteUrl}
       />
       <Letterbox initialInbox={inbox} initialSent={sent} />
+    </>
+  );
+}
+
+export default function BoxPage() {
+  return (
+    <main className="min-h-screen bg-paper">
+      <Suspense
+        fallback={
+          <div className="max-w-3xl mx-auto px-6 py-20 text-center text-sm text-muted">
+            Opening your family box...
+          </div>
+        }
+      >
+        <BoxContent />
+      </Suspense>
     </main>
   );
 }
