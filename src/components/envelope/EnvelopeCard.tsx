@@ -10,9 +10,10 @@ import {
   Square,
   Loader2,
   Sparkles,
+  Languages,
 } from "lucide-react";
 import type { InboxLetter } from "@/core/types";
-import { STICKER_OPTIONS } from "@/core/constants/letters";
+import { STICKER_OPTIONS, SUPPORTED_LANGUAGES } from "@/core/constants/letters";
 
 const STICKER_MAP = new Map<string, { label: string; emoji: string }>(
   STICKER_OPTIONS.map((s) => [s.id, { label: s.label, emoji: s.emoji }])
@@ -45,6 +46,60 @@ export default function EnvelopeCard({
   const [isPlaying, setIsPlaying] = useState(false);
   const [audioEl, setAudioEl] = useState<HTMLAudioElement | null>(null);
   const [audioError, setAudioError] = useState<string | null>(null);
+  const [targetLang, setTargetLang] = useState(
+    letter.originalLang === "en-IN" ? "hi-IN" : "en-IN"
+  );
+  const [translatedBody, setTranslatedBody] = useState<string | null>(null);
+  const [translating, setTranslating] = useState(false);
+
+  const sticker = STICKER_MAP.get(letter.sticker) ?? {
+    label: "With Love",
+    emoji: "🌼",
+  };
+  const isSealed = !letter.openedAt;
+  const isLocked = !letter.isDelivered && isSealed;
+  const isMilestone = letter.deliveryType === "milestone";
+  const readerBody = letter.body || "";
+  const displayBody = translatedBody ?? readerBody;
+  const displayLang = translatedBody ? targetLang : letter.originalLang || "en-IN";
+  const senderInitial = (letter.senderName.trim()[0] ?? "C").toUpperCase();
+
+  async function handleTranslate() {
+    if (targetLang === letter.originalLang) {
+      setTranslatedBody(null);
+      return;
+    }
+
+    if (audioEl) {
+      audioEl.pause();
+      audioEl.currentTime = 0;
+      setIsPlaying(false);
+    }
+
+    setTranslating(true);
+    setAudioError(null);
+    try {
+      const res = await fetch("/api/letters/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: readerBody,
+          sourceLanguageCode: letter.originalLang || "auto",
+          targetLanguageCode: targetLang,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAudioError(data.error ?? "Translation failed.");
+        return;
+      }
+      setTranslatedBody(data.translatedText);
+    } catch {
+      setAudioError("Network error during translation.");
+    } finally {
+      setTranslating(false);
+    }
+  }
 
   async function handleListen() {
     if (isPlaying && audioEl) {
@@ -61,8 +116,8 @@ export default function EnvelopeCard({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          text: readerBody,
-          targetLanguageCode: letter.originalLang || "en-IN",
+          text: displayBody,
+          targetLanguageCode: displayLang,
           pace: 0.95,
         }),
       });
@@ -97,16 +152,6 @@ export default function EnvelopeCard({
     setAudioError(null);
     setShowReader(false);
   }
-
-  const sticker = STICKER_MAP.get(letter.sticker) ?? {
-    label: "With Love",
-    emoji: "🌼",
-  };
-  const isSealed = !letter.openedAt;
-  const isLocked = !letter.isDelivered && isSealed;
-  const isMilestone = letter.deliveryType === "milestone";
-  const readerBody = letter.body || "";
-  const senderInitial = (letter.senderName.trim()[0] ?? "C").toUpperCase();
 
   async function handleOpen() {
     if (isLocked) return;
@@ -507,16 +552,59 @@ export default function EnvelopeCard({
               }`}
             >
               <p className="font-[family-name:var(--font-hand)] text-[22px] text-ink whitespace-pre-wrap leading-[34px]">
-                {readerBody}
+                {displayBody}
               </p>
             </div>
 
+            {translatedBody && (
+              <div className="mt-2 flex items-center justify-between text-[11px] text-muted">
+                <span>Showing translation ({targetLang}) via Mayura</span>
+                <button
+                  type="button"
+                  onClick={() => setTranslatedBody(null)}
+                  className="underline underline-offset-2 hover:text-ink"
+                >
+                  Show original ({letter.originalLang})
+                </button>
+              </div>
+            )}
+
             <div className="mt-6 pt-4 border-t border-line flex flex-wrap items-center justify-between gap-3">
-              <div className="text-xs text-muted">
-                <span>Language: {letter.originalLang}</span>
-                {audioError && (
-                  <p className="text-seal mt-1">{audioError}</p>
-                )}
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={targetLang}
+                  onChange={(e) => {
+                    setTargetLang(e.target.value);
+                    setAudioError(null);
+                  }}
+                  aria-label="Translate language"
+                  className="rounded-full border border-line bg-paper px-3 py-2 text-xs text-ink focus:outline-none focus:border-[#246365]"
+                >
+                  {SUPPORTED_LANGUAGES.map((l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.label}
+                    </option>
+                  ))}
+                </select>
+
+                <button
+                  type="button"
+                  disabled={translating}
+                  onClick={handleTranslate}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-4 py-2 text-xs font-medium text-ink hover:border-[#246365] disabled:opacity-60 transition-colors"
+                >
+                  {translating ? (
+                    <>
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      Translating...
+                    </>
+                  ) : (
+                    <>
+                      <Languages className="h-3.5 w-3.5 text-[#246365]" />
+                      Translate (Mayura)
+                    </>
+                  )}
+                </button>
               </div>
 
               <button
@@ -547,6 +635,10 @@ export default function EnvelopeCard({
                 )}
               </button>
             </div>
+
+            {audioError && (
+              <p className="mt-2 text-xs text-seal">{audioError}</p>
+            )}
           </div>
         </div>
       )}

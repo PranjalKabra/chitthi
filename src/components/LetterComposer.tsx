@@ -1,9 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Send, Clock, Lock, Check, Sparkles } from "lucide-react";
+import {
+  ArrowLeft,
+  Send,
+  Clock,
+  Lock,
+  Check,
+  Sparkles,
+  Mic,
+  Square,
+  Loader2,
+  Wand2,
+} from "lucide-react";
 import type { DeliveryType, Member } from "@/core/types";
 import {
   STICKER_OPTIONS,
@@ -22,6 +33,12 @@ export default function LetterComposer({
 }) {
   const router = useRouter();
   const others = familyMembers.filter((m) => m.id !== me.id);
+
+  const [recording, setRecording] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
+  const [polishing, setPolishing] = useState(false);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
 
   // If you're the only member so far (testing solo), allow sending to yourself too!
   const selectable = others.length > 0 ? others : [me];
@@ -115,6 +132,81 @@ export default function LetterComposer({
       setSending(false);
     }
   }
+
+  async function toggleRecording() {
+  setError(null);
+  if (recording && mediaRecorderRef.current) {
+    mediaRecorderRef.current.stop();
+    setRecording(false);
+    return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const recorder = new MediaRecorder(stream);
+    chunksRef.current = [];
+
+    recorder.ondataavailable = (e) => {
+      if (e.data.size > 0) chunksRef.current.push(e.data);
+    };
+
+    recorder.onstop = async () => {
+      stream.getTracks().forEach((t) => t.stop()); // turns off mic indicator!
+      const blob = new Blob(chunksRef.current, { type: "audio/webm" });
+      setTranscribing(true);
+      try {
+        const form = new FormData();
+        form.append("file", blob, "letter-voice.webm");
+        form.append("languageCode", originalLang);
+        const res = await fetch("/api/voice/transcribe", { method: "POST", body: form });
+        const data = await res.json();
+        if (!res.ok) {
+          setError(data.error ?? "Voice transcription failed.");
+          return;
+        }
+        if (data.transcript) {
+          setBody((prev) => (prev ? `${prev}\n${data.transcript}` : data.transcript));
+        }
+      } catch {
+        setError("Could not reach transcription server.");
+      } finally {
+        setTranscribing(false);
+      }
+    };
+
+    mediaRecorderRef.current = recorder;
+    recorder.start();
+    setRecording(true);
+  } catch {
+    setError("Microphone permission denied.");
+  }
+}
+
+async function handlePolish() {
+  if (body.trim().length < 5) {
+    setError("Write or speak a few words before polishing.");
+    return;
+  }
+  setError(null);
+  setPolishing(true);
+  try {
+    const res = await fetch("/api/voice/polish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ draft: body, languageCode: originalLang }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setError(data.error ?? "Could not polish letter.");
+      return;
+    }
+    setBody(data.polished);
+  } catch {
+    setError("Network error while polishing.");
+  } finally {
+    setPolishing(false);
+  }
+}
 
   const activeSticker =
     STICKER_OPTIONS.find((s) => s.id === sticker) ?? STICKER_OPTIONS[0];
@@ -259,8 +351,55 @@ export default function LetterComposer({
           }`}
         />
 
-        <div className="flex items-center justify-between text-xs text-muted">
-          <span>Voice-to-Letter mic joins this notepad on Day 3 🎙️</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={transcribing}
+              onClick={toggleRecording}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium border transition-colors ${
+                recording
+                  ? "border-seal bg-seal text-white animate-pulse"
+                  : "border-line bg-paper text-ink hover:border-seal"
+              }`}
+            >
+              {transcribing ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Transcribing...
+                </>
+              ) : recording ? (
+                <>
+                  <Square className="h-3 w-3 fill-current" />
+                  Stop speaking
+                </>
+              ) : (
+                <>
+                  <Mic className="h-3.5 w-3.5 text-seal" />
+                  Speak (Saaras)
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              disabled={polishing || body.trim().length < 5}
+              onClick={handlePolish}
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-3.5 py-1.5 text-xs font-medium text-ink hover:border-[#246365] disabled:opacity-50 transition-colors"
+            >
+              {polishing ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Polishing...
+                </>
+              ) : (
+                <>
+                  <Wand2 className="h-3.5 w-3.5 text-[#246365]" />
+                  Polish warmly (105B)
+                </>
+              )}
+            </button>
+          </div>
           <span>{body.length} / 5000</span>
         </div>
       </section>
@@ -408,7 +547,7 @@ export default function LetterComposer({
             : deliveryType === "instant"
             ? "Seal & send letter"
             : deliveryType === "evening_post"
-            ? "Schedule Later"
+            ? "Schedule letter"
             : "Seal milestone letter"}
         </button>
       </div>
