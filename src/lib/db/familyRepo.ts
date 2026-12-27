@@ -172,3 +172,37 @@ export async function findMemberById(
   if (error) throw error;
   return data ? toMember(data) : null;
 }
+
+export async function saveMemberVoiceClone(input: {
+  familyId: string;
+  memberId: string;
+  sarvamVoiceId: string;
+}): Promise<void> {
+  const db = getSupabaseAdmin();
+  const { error } = await db
+    .from("members")
+    .update({
+      voice_clone_consent: true,
+      sarvam_voice_id: input.sarvamVoiceId,
+    })
+    .eq("family_id", input.familyId)
+    .eq("id", input.memberId);
+  if (error) throw error;
+}
+
+/** Server-only! Never return `sarvam_voice_id` to browser JSON. */
+export async function getMemberVoiceId(
+  familyId: string,
+  memberId: string
+): Promise<string | null> {
+  const db = getSupabaseAdmin();
+  const { data, error } = await db
+    .from("members")
+    .select("sarvam_voice_id, voice_clone_consent")
+    .eq("family_id", familyId)
+    .eq("id", memberId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data || !data.voice_clone_consent || !data.sarvam_voice_id) return null;
+  return data.sarvam_voice_id as string;
+}
