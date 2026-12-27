@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
-import { LogOut, QrCode, Phone, X, Copy, Check } from "lucide-react";
+import MyVoiceModel from "@/components/MyVoiceModel"
+import { LogOut, QrCode, Phone, X, Copy, Check, Mic } from "lucide-react";
 import type { CallWindowMatch, Family, Member, PresenceMode } from "@/core/types";
 
 const MODE_META: Record<
@@ -38,6 +39,7 @@ export default function PresenceBoard({
   const [updating, setUpdating] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [showVoice, setShowVoice] = useState(false);
 
   async function setMode(mode: PresenceMode) {
     setUpdating(true);
@@ -88,6 +90,13 @@ export default function PresenceBoard({
           >
             <QrCode className="h-3.5 w-3.5 text-seal" />
             Invite QR
+          </button>
+          <button
+            onClick={() => setShowVoice(true)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-4 py-2 text-xs font-medium text-ink hover:border-ink/30 transition-colors"
+          >
+            <Mic className="h-3.5 w-3.5 text-[#246365]" />
+            {me.voiceCloneConsent ? "Voice ✓" : "My voice"}
           </button>
           <button
             onClick={handleLogout}
@@ -225,6 +234,14 @@ export default function PresenceBoard({
             </div>
           </div>
         </div>
+      )}
+      {showVoice && (
+        <MyVoiceModel
+          preferredLang={me.preferredLang}
+          alreadySaved={me.voiceCloneConsent}
+          onSaved={() => setMe((prev) => ({ ...prev, voiceCloneConsent: true }))}
+          onClose={() => setShowVoice(false)}
+        />
       )}
     </div>
   );

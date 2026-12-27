@@ -51,6 +51,7 @@ export default function EnvelopeCard({
   );
   const [translatedBody, setTranslatedBody] = useState<string | null>(null);
   const [translating, setTranslating] = useState(false);
+  const [voiceSource, setVoiceSource] = useState<"sender-clone" | "bulbul" | null>(null);
 
   const sticker = STICKER_MAP.get(letter.sticker) ?? {
     label: "With Love",
@@ -78,6 +79,7 @@ export default function EnvelopeCard({
 
     setTranslating(true);
     setAudioError(null);
+    setVoiceSource(null);
     try {
       const res = await fetch("/api/letters/translate", {
         method: "POST",
@@ -119,6 +121,7 @@ export default function EnvelopeCard({
           text: displayBody,
           targetLanguageCode: displayLang,
           pace: 0.95,
+          senderId : letter.senderId,
         }),
       });
       const data = await res.json();
@@ -126,6 +129,7 @@ export default function EnvelopeCard({
         setAudioError(data.error ?? "Could not play voice.");
         return;
       }
+      setVoiceSource(data.voiceSource ??  null);
 
       const audio = new Audio(`data:audio/wav;base64,${data.audioBase64}`);
       audio.onended = () => setIsPlaying(false);
@@ -150,6 +154,7 @@ export default function EnvelopeCard({
     }
     setIsPlaying(false);
     setAudioError(null);
+    setVoiceSource(null);
     setShowReader(false);
   }
 
@@ -630,11 +635,19 @@ export default function EnvelopeCard({
                 ) : (
                   <>
                     <Volume2 className="h-3.5 w-3.5" />
-                    Listen aloud (Bulbul)
+                    Listen aloud
                   </>
                 )}
               </button>
             </div>
+
+            {voiceSource && !audioError && (
+              <p className="mt-2.5 text-right text-[11px] text-muted">
+                {voiceSource === "sender-clone"
+                  ? `Playing in ${letter.senderName}’s voice ✨`
+                  : "Playing via Bulbul v3"}
+              </p>
+            )}
 
             {audioError && (
               <p className="mt-2 text-xs text-seal">{audioError}</p>
