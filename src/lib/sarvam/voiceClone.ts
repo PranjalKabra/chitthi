@@ -53,17 +53,19 @@ export async function synthesizeWithClonedVoice(input: {
   const cleanText = input.text.trim().slice(0, 950);
   if (!cleanText) throw new Error("No letter text to speak.");
 
+  // /voices/clone expects multipart/form-data (FormData), NOT application/json!
+  const form = new FormData();
+  form.append("voice_id", input.voiceId); // send ONLY voice_id (never ref_audio together!)
+  form.append("text", cleanText);
+  form.append("language_code", input.languageCode || "en-IN");
+
   const res = await fetch(SARVAM_CLONE_TTS_URL, {
     method: "POST",
     headers: {
-      "Content-Type": "application/json",
+      // Do NOT set Content-Type manually — FormData adds the multipart boundary!
       "api-subscription-key": apiKey,
     },
-    body: JSON.stringify({
-      voice_id: input.voiceId, // send ONLY voice_id (never ref_audio together!)
-      text: cleanText,
-      language_code: input.languageCode || "en-IN",
-    }),
+    body: form,
   });
 
   const data = await res.json().catch(() => ({}));
@@ -73,8 +75,8 @@ export async function synthesizeWithClonedVoice(input: {
     throw new Error(msg);
   }
 
-  // NOTE: /voices/clone returns singular `data.audio` (unlike Bulbul's `data.audios[0]`!)
-  const audioBase64 = data?.audio ?? data?.audios?.[0];
+  // Handle nested `data.audio` as well as flat `audio` / `audios[0]`
+  const audioBase64 = data?.data?.audio ?? data?.audio ?? data?.audios?.[0];
   if (!audioBase64) {
     throw new Error("Voice cloning returned no audio.");
   }
