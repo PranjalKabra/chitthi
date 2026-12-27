@@ -49,8 +49,19 @@ export async function POST(req: Request) {
     const input = parsed.data;
     const deliverAt = resolveDeliverAt({
       deliveryType: input.deliveryType,
-      milestoneDate: input.milestoneDate,
+      scheduledAt: input.scheduledAt,
     });
+
+    if (
+      (input.deliveryType === "evening_post" ||
+        input.deliveryType === "milestone") &&
+      new Date(deliverAt).getTime() <= Date.now()
+    ) {
+      return NextResponse.json(
+        { error: "Please pick a future date and time (IST)." },
+        { status: 400 }
+      );
+    }
 
     const letter = await createLetterWithRecipients({
       familyId: session.familyId,

@@ -3,7 +3,7 @@ import { getSession } from "@/lib/auth/session";
 import { markLetterOpened } from "@/lib/db/letterRepo";
 
 export async function POST(
-  req: Request,
+  _req: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   const session = await getSession();
@@ -13,14 +13,11 @@ export async function POST(
 
   try {
     const { id } = await context.params;
-    const body = await req.json().catch(() => ({}));
-    const allowEarlyPreview = Boolean(body?.preview);
 
     const result = await markLetterOpened({
       familyId: session.familyId,
       letterId: id,
       recipientId: session.memberId,
-      allowEarlyPreview,
     });
 
     return NextResponse.json(result);

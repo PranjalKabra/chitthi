@@ -17,14 +17,18 @@ export const createLetterSchema = z
       .array(z.string().uuid())
       .min(1, "Choose at least one family member to send to."),
     deliveryType: z.enum(["instant", "evening_post", "milestone"]).default("instant"),
-    milestoneDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+    scheduledAt: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "Pick a valid date & time.")
+      .nullable()
+      .optional(),
     milestoneLabel: z.string().trim().max(60).nullable().optional(),
   })
   .superRefine((data, ctx) => {
-    if (data.deliveryType === "milestone" && !data.milestoneDate) {
+    if ((data.deliveryType === "milestone" || data.deliveryType === "evening_post") && !data.scheduledAt) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        path: ["milestoneDate"],
+        path: ["scheduledAt"],
         message: "Pick a date to unlock this milestone letter.",
       });
     }

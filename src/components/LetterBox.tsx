@@ -6,6 +6,17 @@ import { Feather, MailOpen, Clock } from "lucide-react";
 import type { InboxLetter, SentLetter } from "@/core/types";
 import EnvelopeCard from "@/components/envelope/EnvelopeCard";
 
+function formatScheduledLabel(iso: string): string {
+  return new Date(iso).toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "Asia/Kolkata",
+  });
+}
+
 export default function Letterbox({
   initialInbox,
   initialSent,
@@ -104,42 +115,57 @@ export default function Letterbox({
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3">
-          {initialSent.map((letter) => (
-            <div
-              key={letter.id}
-              className="rounded-2xl border border-line bg-card p-5 flex items-center justify-between gap-4"
-            >
-              <div>
-                <h3 className="font-serif text-lg text-ink">
-                  {letter.subject || "A letter for family"}
-                </h3>
-                <p className="text-xs text-muted mt-1">
-                  To:{" "}
-                  {letter.recipients.map((r) => r.name).join(", ")}
-                </p>
-              </div>
-              <div className="text-right shrink-0">
-                <span className="inline-flex items-center gap-1 text-xs text-muted">
-                  {letter.recipients.some((r) => r.openedAt) ? (
-                    <>
-                      <MailOpen className="h-3.5 w-3.5 text-free" />
-                      {letter.recipients.filter((r) => r.openedAt).length}/
-                      {letter.recipients.length} opened
-                    </>
-                  ) : (
-                    <>
-                      <Clock className="h-3.5 w-3.5 text-warm" />
-                      {letter.deliveryType === "instant"
-                        ? "Sealed"
-                        : letter.deliveryType === "evening_post"
-                        ? "9 PM post"
-                        : letter.milestoneLabel || "Scheduled"}
-                    </>
+          {initialSent.map((letter) => {
+            const openedRecipients = letter.recipients.filter((r) => r.openedAt);
+            return (
+              <div
+                key={letter.id}
+                className="rounded-2xl border border-line bg-card p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <h3 className="font-serif text-lg text-ink truncate">
+                    {letter.subject || "A letter for family"}
+                  </h3>
+                  <p className="text-xs text-muted mt-1">
+                    To: {letter.recipients.map((r) => r.name).join(", ")}
+                  </p>
+                  <p className="text-[11px] text-muted mt-0.5">
+                    Sent {formatScheduledLabel(letter.createdAt)} IST
+                  </p>
+                  {openedRecipients.length > 0 && (
+                    <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5">
+                      {openedRecipients.map((r) => (
+                        <span
+                          key={r.id}
+                          className="inline-flex items-center gap-1 text-[11px] text-free"
+                        >
+                          <MailOpen className="h-3 w-3" />
+                          {r.name} opened {formatScheduledLabel(r.openedAt!)} IST
+                        </span>
+                      ))}
+                    </div>
                   )}
-                </span>
+                </div>
+                <div className="text-left sm:text-right shrink-0">
+                  <span className="inline-flex items-center gap-1 text-xs text-muted">
+                    {openedRecipients.length > 0 ? (
+                      <>
+                        <MailOpen className="h-3.5 w-3.5 text-free" />
+                        {openedRecipients.length}/{letter.recipients.length} opened
+                      </>
+                    ) : (
+                      <>
+                        <Clock className="h-3.5 w-3.5 text-warm" />
+                        {letter.deliveryType === "instant"
+                          ? "Sealed"
+                          : `Scheduled for ${formatScheduledLabel(letter.deliverAt)} IST`}
+                      </>
+                    )}
+                  </span>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </section>
