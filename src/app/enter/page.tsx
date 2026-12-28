@@ -112,8 +112,8 @@ function EnterForm() {
         setError(data.error ?? "Could not create family.");
         return;
       }
-      router.push("/box");
-      router.refresh();
+      // Full navigation ensures zero stale family data in Router Cache
+      window.location.href = "/box";
     } catch {
       setError("Network error. Please try again.");
     } finally {
@@ -160,8 +160,8 @@ function EnterForm() {
         setError(data.error ?? "Could not sign in.");
         return;
       }
-      router.push("/box");
-      router.refresh();
+      // Full navigation ensures zero stale family data in Router Cache
+      window.location.href = "/box";
     } catch {
       setError("Network error. Please try again.");
     } finally {
@@ -186,8 +186,8 @@ function EnterForm() {
         setError(data.error ?? "Could not add member.");
         return;
       }
-      router.push("/box");
-      router.refresh();
+      // Full navigation ensures zero stale family data in Router Cache
+      window.location.href = "/box";
     } catch {
       setError("Network error. Please try again.");
     } finally {

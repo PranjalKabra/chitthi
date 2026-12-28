@@ -34,17 +34,24 @@ async function BoxContent() {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
   const inviteUrl = `${appUrl}/enter?tab=join&invite=${family.inviteToken}`;
 
+  const instanceKey = `${family.id}-${me.id}`;
+
   return (
     <>
       <PresenceBoard
+        key={`presence-${instanceKey}`}
         family={family}
         initialMe={me}
         initialMembers={members}
         initialCallWindows={callWindows}
         inviteUrl={inviteUrl}
       />
-      <MealBoard initialSnaps={meals} />
-      <Letterbox initialInbox={inbox} initialSent={sent} />
+      <MealBoard key={`meals-${instanceKey}`} initialSnaps={meals} />
+      <Letterbox
+        key={`letters-${instanceKey}`}
+        initialInbox={inbox}
+        initialSent={sent}
+      />
     </>
   );
 }
