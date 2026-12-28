@@ -105,7 +105,7 @@ export default function MealBoard({
             What are you eating?
           </h2>
           <p className="text-xs text-muted">
-            One quick snap from your table—mess dal vs. ghar ka khana.
+            Share what are you eating today!
           </p>
         </div>
 
@@ -189,7 +189,7 @@ export default function MealBoard({
             <input
               type="text"
               maxLength={120}
-              placeholder="e.g. Hostel dal vs. missing Maa’s phulka"
+              placeholder="e.g. Sunday poha & ginger chai"
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
               className="w-full rounded-xl border border-line bg-paper px-4 py-2.5 text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:border-seal"
