@@ -55,3 +55,15 @@ export interface InboxLetter extends Letter {
 export interface SentLetter extends Letter {
   recipients: { id: string; name: string; openedAt: string | null }[];
 }
+
+export interface MealSnap {
+  id: string;
+  familyId: string;
+  memberId: string;
+  memberName: string;
+  memberCity: string | null;
+  photoPath: string;   // relative key like "familyId/uuid.jpg" (S3-portable!)
+  photoUrl: string;    // temporary signed URL returned by our server
+  caption: string | null;
+  createdAt: string;
+}
