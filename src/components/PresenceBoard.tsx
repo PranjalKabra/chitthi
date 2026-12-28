@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import MyVoiceModel from "@/components/MyVoiceModel"
-import { LogOut, QrCode, Phone, X, Copy, Check, Mic } from "lucide-react";
+import { LogOut, QrCode, Phone, X, Copy, Check, Mic, Newspaper } from "lucide-react";
 import type { CallWindowMatch, Family, Member, PresenceMode } from "@/core/types";
 
 const MODE_META: Record<
@@ -69,8 +70,8 @@ export default function PresenceBoard({
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/");
-    router.refresh();
+    // Hard navigation clears Next.js Router Cache & all client memory for privacy!
+    window.location.href = "/";
   }
 
   return (
@@ -83,7 +84,14 @@ export default function PresenceBoard({
           </p>
           <h1 className="font-serif text-3xl text-ink">{family.displayName}</h1>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/box/sunday"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[#211D18]/25 bg-[#F4ECE0] px-4 py-2 text-xs font-medium text-[#211D18] hover:border-[#211D18]/60 transition-colors"
+          >
+            <Newspaper className="h-3.5 w-3.5 text-[#211D18]" />
+            Sunday Chitthi
+          </Link>
           <button
             onClick={() => setShowQr(true)}
             className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-4 py-2 text-xs font-medium text-ink hover:border-ink/30 transition-colors"
