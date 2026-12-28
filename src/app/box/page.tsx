@@ -7,6 +7,8 @@ import { findGoodCallWindows } from "@/core/rules/callWindow";
 import PresenceBoard from "@/components/PresenceBoard";
 import { listInboxForMember, listSentByMember } from "@/lib/db/letterRepo";
 import Letterbox from "@/components/LetterBox";
+import { listRecentMealSnaps } from "@/lib/db/mealRepo";
+import MealBoard from "@/components/MealBoard";
 
 async function BoxContent() {
   // Next.js 16 Cache Components: opt into request-time rendering before Date.now() / cookies()
@@ -15,11 +17,12 @@ async function BoxContent() {
   const session = await getSession();
   if (!session) redirect("/enter?tab=join");
 
-  const [family, members, inbox, sent] = await Promise.all([
+  const [family, members, inbox, sent, meals] = await Promise.all([
     findFamilyById(session.familyId),
     listFamilyMembers(session.familyId),
     listInboxForMember(session.familyId, session.memberId),
     listSentByMember(session.familyId, session.memberId),
+    listRecentMealSnaps(session.familyId),
   ]);
 
   if (!family) redirect("/enter?tab=create");
@@ -40,6 +43,7 @@ async function BoxContent() {
         initialCallWindows={callWindows}
         inviteUrl={inviteUrl}
       />
+      <MealBoard initialSnaps={meals} />
       <Letterbox initialInbox={inbox} initialSent={sent} />
     </>
   );
