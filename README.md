@@ -125,15 +125,6 @@ Chitthi keeps business rules (`src/core/`) free of cloud SDKs so storage and dat
 
 ![HLD](docs/images/api_diagram.png)
 
-### Database Tables (`supabase/migrations/001_init.sql`)
-- `families` — keyword, display name, bcrypt `password_hash`, QR `invite_token`
-- `members` — role (`member` / `elder`), city, `preferred_lang`, presence mode, `voice_clone_consent`, private `sarvam_voice_id`
-- `letters` — sender, body, `original_lang`, sticker, `delivery_type`, `deliver_at`, `milestone_label`
-- `letter_recipients` — `(letter_id, recipient_id)` with nullable `opened_at`
-- `meal_snaps` — relative `photo_path` and optional caption
-
-`supabase/migrations/002_supabase_grants.sql` grants access exclusively to `service_role` (nothing granted to `anon`).
-
 ---
 
 ## 6. Project Structure
