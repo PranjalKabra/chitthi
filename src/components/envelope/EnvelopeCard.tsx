@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Lock,
   MailOpen,
@@ -52,6 +52,10 @@ export default function EnvelopeCard({
   const [translatedBody, setTranslatedBody] = useState<string | null>(null);
   const [translating, setTranslating] = useState(false);
   const [voiceSource, setVoiceSource] = useState<"sender-clone" | "bulbul" | null>(null);
+  // Client-side audio cache (inspired by StudyFlow): instant 0ms replays & saves Sarvam credits!
+  const audioCacheRef = useRef<
+    Map<string, { audioBase64: string; voiceSource: "sender-clone" | "bulbul" | null }>
+  >(new Map());
 
   const sticker = STICKER_MAP.get(letter.sticker) ?? {
     label: "With Love",
@@ -114,24 +118,35 @@ export default function EnvelopeCard({
     setAudioLoading(true);
     setAudioError(null);
     try {
-      const res = await fetch("/api/voice/speak", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text: displayBody,
-          targetLanguageCode: displayLang,
-          pace: 0.95,
-          senderId : letter.senderId,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setAudioError(data.error ?? "Could not play voice.");
-        return;
-      }
-      setVoiceSource(data.voiceSource ??  null);
+      const cacheKey = `${displayLang}:${letter.senderId}:${displayBody.length}:${displayBody.slice(0, 64)}`;
+      let cached = audioCacheRef.current.get(cacheKey);
 
-      const audio = new Audio(`data:audio/wav;base64,${data.audioBase64}`);
+      if (!cached) {
+        const res = await fetch("/api/voice/speak", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: displayBody,
+            targetLanguageCode: displayLang,
+            pace: 0.95,
+            senderId : letter.senderId,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setAudioError(data.error ?? "Could not play voice.");
+          return;
+        }
+        cached = {
+          audioBase64: data.audioBase64,
+          voiceSource: data.voiceSource ?? null,
+        };
+        audioCacheRef.current.set(cacheKey, cached);
+      }
+
+      setVoiceSource(cached.voiceSource);
+
+      const audio = new Audio(`data:audio/wav;base64,${cached.audioBase64}`);
       audio.onended = () => setIsPlaying(false);
       audio.onerror = () => {
         setIsPlaying(false);
