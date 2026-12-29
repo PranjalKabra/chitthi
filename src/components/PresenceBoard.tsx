@@ -129,9 +129,9 @@ export default function PresenceBoard({
               <p className="text-sm font-medium text-ink">
                 Good time to call {callWindows[0].memberB.name}
               </p>
-              <p className="text-xs text-muted">
+              {/* <p className="text-xs text-muted">
                 You’ve both been free for {callWindows[0].overlapMinutes}+ mins.
-              </p>
+              </p> */}
             </div>
           </div>
           <span className="text-xs font-medium text-free">10+ min window</span>
