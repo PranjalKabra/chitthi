@@ -7,7 +7,7 @@ Built for the **Sarvam Year-End Hackathon** — Track: **Call Family More**.
 | :--- | :--- |
 | **GitHub Repo** | [Chitthi](https://github.com/PranjalKabra/chitthi) |
 | **Live App** | [Try Chitthi](https://chitthi-delta.vercel.app/) |
-| **Demo Video** | `<YOUR_DEMO_VIDEO_URL>` |
+| **Demo Video** | [Watch Demo](https://drive.google.com/file/d/1gL-7JZEIS7TLRGYgpyOGHP5irVzyy9tl/view?usp=sharing) |
 
 ---
 
