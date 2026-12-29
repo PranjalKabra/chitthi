@@ -35,9 +35,10 @@ async function BoxContent() {
   const inviteUrl = `${appUrl}/enter?tab=join&invite=${family.inviteToken}`;
 
   const instanceKey = `${family.id}-${me.id}`;
+  const isElder = me.role === "elder";
 
   return (
-    <>
+    <div className={isElder ? "elder-view" : ""}>
       <PresenceBoard
         key={`presence-${instanceKey}`}
         family={family}
@@ -52,7 +53,7 @@ async function BoxContent() {
         initialInbox={inbox}
         initialSent={sent}
       />
-    </>
+    </div>
   );
 }
 

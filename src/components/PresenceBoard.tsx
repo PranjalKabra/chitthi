@@ -74,6 +74,8 @@ export default function PresenceBoard({
     window.location.href = "/";
   }
 
+  const isElder = me.role === "elder";
+
   return (
     <div className="max-w-3xl mx-auto px-6 py-10 space-y-8">
       {/* Top bar */}
@@ -136,12 +138,37 @@ export default function PresenceBoard({
         </section>
       )}
 
+      {/* Elder View: big, high-contrast quick-action buttons */}
+      {isElder && (
+        <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Link
+            href="/box/compose"
+            className="rounded-3xl bg-seal px-6 py-5 text-white flex items-center justify-center gap-3 text-lg font-medium shadow-sm hover:bg-seal-hover transition-colors"
+          >
+            <Mic className="h-6 w-6" />
+            Speak / Write a Letter
+          </Link>
+          <Link
+            href="/box/sunday"
+            className="rounded-3xl bg-[#246365] px-6 py-5 text-white flex items-center justify-center gap-3 text-lg font-medium shadow-sm hover:bg-[#1A4E50] transition-colors"
+          >
+            <Newspaper className="h-6 w-6" />
+            Read Sunday Chitthi
+          </Link>
+        </section>
+      )}
+
       {/* Your Presence Mode switcher */}
       <section className="rounded-3xl border border-line bg-card p-6">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
-            <h2 className="font-serif text-xl text-ink">
+            <h2 className="font-serif text-xl text-ink inline-flex items-center gap-2">
               Hi, {me.name}
+              {isElder && (
+                <span className="rounded-full bg-[#246365]/10 border border-[#246365]/30 px-2.5 py-0.5 text-[11px] font-sans font-medium text-[#246365]">
+                  Elder View · Large text
+                </span>
+              )}
             </h2>
             <p className="text-xs text-muted">
               Set your mode so family knows when to call or leave a letter.
@@ -161,7 +188,9 @@ export default function PresenceBoard({
                 type="button"
                 disabled={updating}
                 onClick={() => setMode(mode)}
-                className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium border transition-colors ${
+                className={`inline-flex items-center gap-2 rounded-full font-medium border transition-colors ${
+                  isElder ? "px-6 py-3 text-base" : "px-4 py-2 text-sm"
+                } ${
                   active
                     ? "border-seal bg-seal text-white"
                     : "border-line bg-paper text-ink hover:border-ink/30"

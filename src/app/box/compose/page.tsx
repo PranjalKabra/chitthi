@@ -15,7 +15,11 @@ async function ComposeContent() {
   const me = members.find((m) => m.id === session.memberId);
   if (!me) redirect("/enter?tab=join");
 
-  return <LetterComposer me={me} familyMembers={members} />;
+  return (
+    <div className={me.role === "elder" ? "elder-view" : ""}>
+      <LetterComposer me={me} familyMembers={members} />
+    </div>
+  );
 }
 
 export default function ComposePage() {

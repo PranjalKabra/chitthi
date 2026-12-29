@@ -20,11 +20,13 @@ async function SundayContent() {
   const me = members.find((m) => m.id === session.memberId);
 
   return (
-    <SundayChitthi
-      key={`${family.id}-${me?.id ?? "guest"}`}
-      familyName={family.displayName}
-      preferredLang={me?.preferredLang ?? "en-IN"}
-    />
+    <div className={me?.role === "elder" ? "elder-view" : ""}>
+      <SundayChitthi
+        key={`${family.id}-${me?.id ?? "guest"}`}
+        familyName={family.displayName}
+        preferredLang={me?.preferredLang ?? "en-IN"}
+      />
+    </div>
   );
 }
 
